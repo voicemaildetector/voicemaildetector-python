@@ -80,6 +80,8 @@ def test_a_stream_holds_frames_until_it_opens_then_gives_the_verdict(stream_api)
     assert call.wait(timeout=5) == StreamEnd(audio_ms=220, reason="verdict given")
     assert seen == [verdict] and call.results == [verdict]
     assert stream_api.seen.queries[-1] == "encoding=mulaw&watch_ms=0"
+    [agent] = stream_api.seen.user_agents[-1]  # exactly one User-Agent
+    assert agent.startswith("voicemaildetector-python/")
     assert len(stream_api.seen.frames) == 11
     call.send(quiet(160))
     assert len(stream_api.seen.frames) == 11

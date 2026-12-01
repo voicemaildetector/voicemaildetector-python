@@ -156,3 +156,8 @@ class Settings:
 def split(frame: Union[bytes, bytearray, memoryview]) -> list[bytes]:
     data = bytes(frame)
     return [data[i : i + MAX_FRAME_BYTES] for i in range(0, len(data), MAX_FRAME_BYTES)]
+
+
+def without_user_agent(headers: dict[str, str]) -> dict[str, str]:
+    """The headers for a WebSocket handshake, whose User-Agent goes separately so it is sent once."""
+    return {k: v for k, v in headers.items() if k.lower() != "user-agent"}

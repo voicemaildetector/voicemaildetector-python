@@ -26,6 +26,7 @@ from ._common import (
     read_audio,
     result,
     split,
+    without_user_agent,
 )
 
 
@@ -243,7 +244,7 @@ class Stream:
         try:
             with connect(
                 self._url,
-                additional_headers=self._headers,
+                additional_headers=without_user_agent(self._headers),
                 user_agent_header=self._headers.get("User-Agent"),
                 compression=None,
                 open_timeout=CONNECT_TIMEOUT,

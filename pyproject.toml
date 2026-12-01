@@ -11,7 +11,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{name = "Voicemail Detector", email = "contact@voicemaildetector.com"}]
 requires-python = ">=3.10"
-dependencies = ["websockets>=13.1"]
+dependencies = ["websockets>=14.1"]
 keywords = ["answering machine detection", "amd", "voicemail", "voicemail detection", "dialer", "voice ai", "twilio", "telnyx", "asterisk", "telephony"]
 classifiers = [
   "Development Status :: 4 - Beta",

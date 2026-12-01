@@ -22,6 +22,7 @@ from ._common import (
     read_audio,
     result,
     split,
+    without_user_agent,
 )
 from ._sync import detect
 
@@ -185,7 +186,7 @@ class AsyncStream:
         try:
             conn = await connect(
                 url,
-                additional_headers=headers,
+                additional_headers=without_user_agent(headers),
                 user_agent_header=headers.get("User-Agent"),
                 compression=None,
                 open_timeout=CONNECT_TIMEOUT,

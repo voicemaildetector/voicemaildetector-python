@@ -4,6 +4,7 @@ means a machine. REST and the stream run on separate ports, so each test points 
 from __future__ import annotations
 
 import json
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -83,7 +84,7 @@ def stream_api():
 
     def process_request(connection, request):
         url = urlparse(request.path)
-        seen.user_agents.append(request.headers.get("User-Agent"))
+        seen.user_agents.append(request.headers.get_all("User-Agent"))
         seen.queries.append(url.query)
         reject = lambda status, error, message: connection.respond(status, json.dumps({"error": error, "message": message}))
         if request.headers.get("Authorization") != f"Bearer {KEY}":
@@ -113,6 +114,7 @@ def stream_api():
                 continue
             seen.frames.append(len(message))
             if query.get("drop") == ["1"]:
+                ws.socket.shutdown(socket.SHUT_RDWR)  # drop the TCP connection without a close frame
                 ws.socket.close()
                 return
             heard += len(message) // 8
