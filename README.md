@@ -121,12 +121,29 @@ and `retryable`. On a stream it is raised by `verdict()`, `wait()` and the itera
 
 A refused call is refused at once and never queued, so your dialer can fall back right away.
 
+## Twilio and Telnyx, without a relay
+
+Twilio Media Streams and Telnyx media streaming can send the call's audio straight to Voicemail
+Detector, which posts the verdict to your app as a webhook shaped like the platform's own
+answering machine detection (`AnsweredBy=machine_start` for Twilio,
+`call.machine.detection.ended` for Telnyx). Guide: https://voicemaildetector.com/docs/twilio-telnyx
+
+Every webhook is signed with your API key. Check it on the raw body before acting on it:
+
+```python
+from voicemaildetector import verify_webhook
+
+# Flask: request.get_data() is the raw body
+if not verify_webhook(request.get_data(), request.headers.get("X-VD-Signature")):
+    abort(401)
+```
+
 ## Examples
 
 - [detect_file.py](examples/detect_file.py): a recording.
 - [stream_wav.py](examples/stream_wav.py): a WAV played as a live call.
 - [twilio_media_stream.py](examples/twilio_media_stream.py): a relay for Twilio Media Streams
-  that hangs up on machines.
+  that hangs up on machines, for when you want the audio to pass through your own server.
 - [telnyx_media_stream.py](examples/telnyx_media_stream.py): the same for Telnyx.
 
 On Asterisk or Vicidial, the [connector](https://github.com/voicemaildetector/connector) replaces

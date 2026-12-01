@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import IO, Literal, Mapping, Optional, Union
 from urllib.parse import urlencode
 
-VERSION = "0.1.1"
+VERSION = "0.2.0"
 DEFAULT_API_URL = "https://api.voicemaildetector.com"
 MAX_FILE_BYTES = 8 << 20
 MAX_FRAME_BYTES = 64 << 10

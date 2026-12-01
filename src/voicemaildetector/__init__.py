@@ -15,6 +15,7 @@ from ._common import (
     VoicemailDetectorError,
 )
 from ._sync import Stream, VoicemailDetector
+from ._webhook import SIGNATURE_HEADER, verify_webhook
 
 __version__ = VERSION
 __all__ = [
@@ -25,6 +26,7 @@ __all__ = [
     "Encoding",
     "MAX_FILE_BYTES",
     "MAX_FRAME_BYTES",
+    "SIGNATURE_HEADER",
     "Result",
     "Stage",
     "Stream",
@@ -33,4 +35,5 @@ __all__ = [
     "Verdict",
     "VoicemailDetector",
     "VoicemailDetectorError",
+    "verify_webhook",
 ]
