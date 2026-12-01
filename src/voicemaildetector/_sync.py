@@ -17,6 +17,7 @@ from ._common import (
     Audio,
     DetectResult,
     Encoding,
+    SampleRate,
     Result,
     Settings,
     StreamEnd,
@@ -53,20 +54,22 @@ class VoicemailDetector:
         audio: Audio,
         *,
         encoding: Optional[Encoding] = None,
+        sample_rate: Optional[SampleRate] = None,
         decision_timeout_ms: Optional[int] = None,
         watch_ms: Optional[int] = None,
     ) -> DetectResult:
         """Sends a whole recording, up to 8 MiB, and returns its verdict.
 
-        ``audio`` is a file path, bytes or a binary file object. A WAV file carries its own format;
-        raw audio needs ``encoding``.
+        ``audio`` is a file path, bytes or a binary file object. A WAV file carries its own format
+        and rate; raw audio needs ``encoding``, and ``sample_rate`` when it is not 8000.
         """
-        return detect(self._settings, read_audio(audio), encoding, decision_timeout_ms, watch_ms)
+        return detect(self._settings, read_audio(audio), encoding, sample_rate, decision_timeout_ms, watch_ms)
 
     def stream(
         self,
         *,
         encoding: Encoding,
+        sample_rate: Optional[SampleRate] = None,
         decision_timeout_ms: Optional[int] = None,
         watch_ms: Optional[int] = None,
         on_result: Optional[Callable[[Result], None]] = None,
@@ -79,7 +82,7 @@ class VoicemailDetector:
         are held and sent once it opens, so the call never waits for it. ``on_result`` is called
         for every result and ``on_error`` once if the stream fails, both from the stream's thread.
         """
-        url = self._settings.url("/v1/stream", encoding, decision_timeout_ms, watch_ms, websocket=True)
+        url = self._settings.url("/v1/stream", encoding, sample_rate, decision_timeout_ms, watch_ms, websocket=True)
         return Stream(url, self._settings.headers(), on_result, on_error)
 
 
@@ -87,13 +90,14 @@ def detect(
     settings: Settings,
     body: bytes,
     encoding: Optional[str],
+    sample_rate: Optional[int],
     decision_timeout_ms: Optional[int],
     watch_ms: Optional[int],
 ) -> DetectResult:
     if len(body) > MAX_FILE_BYTES:
         raise VoicemailDetectorError("too_large", f"send at most {MAX_FILE_BYTES} bytes of audio per request")
     request = urllib.request.Request(
-        settings.url("/v1/detect", encoding, decision_timeout_ms, watch_ms),
+        settings.url("/v1/detect", encoding, sample_rate, decision_timeout_ms, watch_ms),
         data=body,
         method="POST",
         headers={**settings.headers(), "Content-Type": "application/octet-stream"},

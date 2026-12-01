@@ -4,7 +4,7 @@ import time
 import pytest
 
 from conftest import KEY, loud, quiet
-from voicemaildetector import MAX_FRAME_BYTES, VERSION, Result, StreamEnd, VoicemailDetector, VoicemailDetectorError
+from voicemaildetector import MAX_FRAME_BYTES, SAMPLE_RATES, VERSION, Result, StreamEnd, VoicemailDetector, VoicemailDetectorError
 from voicemaildetector._sync import Stream
 
 
@@ -67,6 +67,19 @@ def test_an_unreachable_api_is_a_retryable_connection_error():
     with pytest.raises(VoicemailDetectorError) as err:
         call.wait(timeout=5)
     assert err.value.code == "connection"
+
+
+def test_the_sample_rate_goes_along_only_when_it_is_set(rest, stream_api):
+    vd = VoicemailDetector(KEY, base_url=rest.url)
+    vd.detect(loud(1600), encoding="pcm16", sample_rate=16000)
+    assert rest.seen.queries[-1] == "encoding=pcm16&sample_rate=16000"
+    vd.detect(loud(800), encoding="mulaw")
+    assert rest.seen.queries[-1] == "encoding=mulaw"
+    call = VoicemailDetector(KEY, base_url=stream_api.url).stream(encoding="pcm16", sample_rate=48000, watch_ms=0)
+    call.end()
+    call.wait(timeout=5)
+    assert stream_api.seen.queries[-1] == "encoding=pcm16&sample_rate=48000&watch_ms=0"
+    assert SAMPLE_RATES == (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)
 
 
 def test_a_stream_holds_frames_until_it_opens_then_gives_the_verdict(stream_api):

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import IO, Literal, Mapping, Optional, Union
 from urllib.parse import urlencode
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 DEFAULT_API_URL = "https://api.voicemaildetector.com"
 MAX_FILE_BYTES = 8 << 20
 MAX_FRAME_BYTES = 64 << 10
@@ -16,6 +16,9 @@ CONNECT_TIMEOUT = 10.0
 END = json.dumps({"type": "end"})
 
 Encoding = Literal["mulaw", "alaw", "pcm16"]
+# The rates the API takes, in Hz. Telephone audio is 8000; browsers and voice AI often use 16000 or 48000.
+SampleRate = Literal[8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000]
+SAMPLE_RATES = (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)
 Verdict = Literal["human", "machine", "unknown"]
 Stage = Literal["decision", "after_human"]
 Audio = Union[str, Path, bytes, bytearray, memoryview, IO[bytes]]
@@ -136,6 +139,7 @@ class Settings:
         self,
         path: str,
         encoding: Optional[str],
+        sample_rate: Optional[int],
         decision_timeout_ms: Optional[int],
         watch_ms: Optional[int],
         websocket: bool = False,
@@ -143,6 +147,8 @@ class Settings:
         query = {}
         if encoding:
             query["encoding"] = encoding
+        if sample_rate is not None:
+            query["sample_rate"] = str(sample_rate)
         if decision_timeout_ms is not None:
             query["decision_timeout_ms"] = str(decision_timeout_ms)
         if watch_ms is not None:

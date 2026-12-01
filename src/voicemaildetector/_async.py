@@ -14,6 +14,7 @@ from ._common import (
     Audio,
     DetectResult,
     Encoding,
+    SampleRate,
     Result,
     Settings,
     StreamEnd,
@@ -48,17 +49,19 @@ class AsyncVoicemailDetector:
         audio: Audio,
         *,
         encoding: Optional[Encoding] = None,
+        sample_rate: Optional[SampleRate] = None,
         decision_timeout_ms: Optional[int] = None,
         watch_ms: Optional[int] = None,
     ) -> DetectResult:
         """Sends a whole recording, up to 8 MiB, and returns its verdict."""
         body = await asyncio.to_thread(read_audio, audio)
-        return await asyncio.to_thread(detect, self._settings, body, encoding, decision_timeout_ms, watch_ms)
+        return await asyncio.to_thread(detect, self._settings, body, encoding, sample_rate, decision_timeout_ms, watch_ms)
 
     def stream(
         self,
         *,
         encoding: Encoding,
+        sample_rate: Optional[SampleRate] = None,
         decision_timeout_ms: Optional[int] = None,
         watch_ms: Optional[int] = None,
         on_result: Optional[OnResult] = None,
@@ -70,7 +73,7 @@ class AsyncVoicemailDetector:
         connection is open, so the call never waits for it. ``on_result`` is called for every
         result and ``on_error`` once if the stream fails; either may be a coroutine function.
         """
-        url = self._settings.url("/v1/stream", encoding, decision_timeout_ms, watch_ms, websocket=True)
+        url = self._settings.url("/v1/stream", encoding, sample_rate, decision_timeout_ms, watch_ms, websocket=True)
         return AsyncStream(url, self._settings.headers(), on_result, on_error)
 
 

@@ -6,7 +6,8 @@ waits for the verdict: your agent or voice AI talks from the first second, and y
 machines when the verdict arrives.
 
 - Live calls over a WebSocket, recordings over REST, with a regular and an asyncio client.
-- 8 kHz mono G.711 µ-law, A-law or 16-bit PCM, the way calls cross real trunks.
+- Mono G.711 µ-law, A-law or 16-bit PCM: 8 kHz from telephone trunks, or up to 48 kHz from a
+  browser (WebRTC) or a voice AI pipeline, at whatever rate you have it.
 - Typed errors with a `retryable` flag. One dependency (`websockets`). Python 3.10 or newer.
 
 Get an API key at [voicemaildetector.com](https://voicemaildetector.com/dashboard/key): 500 calls
@@ -60,6 +61,26 @@ A call can get two results: the `decision`, and later an `after_human` machine r
 machine shows up after a human verdict, for example a greeting that starts after a pause. Keep
 sending audio for `watch_ms` after a human verdict to get it.
 
+## Wideband audio: WebRTC and voice AI
+
+Browsers and voice AI pipelines usually hand you the callee's audio at 16, 24 or 48 kHz. Send it
+at that rate, as 16-bit PCM, and say which; the API takes care of the rest. Do not resample it
+yourself.
+
+```python
+call = vd.stream(encoding="pcm16", sample_rate=16000)
+call.send(frame)  # 16-bit PCM from the pipeline, at 16 kHz
+
+
+# Float samples in [-1, 1] become 16-bit PCM like this:
+import array
+
+def pcm16(samples):
+    return array.array("h", (int(max(-1.0, min(1.0, s)) * 32767) for s in samples)).tobytes()
+```
+
+In a browser, send the audio through your own server: the API key never belongs in a web page.
+
 ## A recording
 
 ```python
@@ -68,7 +89,7 @@ print(result.verdict)  # machine
 ```
 
 `detect` takes a file path, bytes or a binary file object, up to 8 MiB. A WAV file carries its own
-format; raw audio needs `encoding`.
+format and rate; raw audio needs `encoding`, and `sample_rate` when it is not 8000.
 
 ## Options
 
@@ -82,6 +103,7 @@ VoicemailDetector(
 
 vd.stream(
     encoding="mulaw",          # "mulaw", "alaw" or "pcm16"; required for streams
+    sample_rate=8000,          # Hz: 8000 (default), 11025, 12000, 16000, 22050, 24000, 32000, 44100 or 48000
     decision_timeout_ms=6000,  # the most audio heard before the first verdict, 1000 to 30000
     watch_ms=30000,            # how long to keep listening after a human verdict, up to 60000
     on_result=print,           # every result; a function, or a coroutine function on asyncio
@@ -89,7 +111,8 @@ vd.stream(
 )
 ```
 
-`detect` takes the same `encoding`, `decision_timeout_ms` and `watch_ms`.
+`detect` takes the same `encoding`, `sample_rate`, `decision_timeout_ms` and `watch_ms`. A WAV file
+carries its own format and rate.
 
 ## Results
 
