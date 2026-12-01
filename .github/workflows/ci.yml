@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.11', '3.12', '3.13', '3.14']
+        websockets: ['latest']
+        include:
+          - python: '3.10'
+            websockets: '13.1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e '.[test]'
+      - if: matrix.websockets != 'latest'
+        run: pip install 'websockets==${{ matrix.websockets }}'
+      - run: python -m pytest -W error::DeprecationWarning
+      - run: pip install build && python -m build

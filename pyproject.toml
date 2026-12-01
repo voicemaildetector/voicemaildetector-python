@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "voicemaildetector"
+version = "0.1.0"
+description = "Python client for the Voicemail Detector API: answering machine detection for live calls and recordings."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Voicemail Detector", email = "contact@voicemaildetector.com"}]
+requires-python = ">=3.10"
+dependencies = ["websockets>=13.1"]
+keywords = ["answering machine detection", "amd", "voicemail", "voicemail detection", "dialer", "voice ai", "twilio", "telnyx", "asterisk", "telephony"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Framework :: AsyncIO",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Communications :: Telephony",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://voicemaildetector.com"
+Documentation = "https://voicemaildetector.com/docs"
+Source = "https://github.com/voicemaildetector/voicemaildetector-python"
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/voicemaildetector"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
