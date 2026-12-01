@@ -1,4 +1,5 @@
 import os
+import time
 
 import pytest
 
@@ -122,3 +123,16 @@ def test_the_env_supplies_key_and_url(stream_api, monkeypatch):
     with VoicemailDetector().stream(encoding="mulaw") as call:
         call.send(loud(160))
     assert call.verdict(timeout=5).verdict == "machine"
+
+
+def test_on_error_hears_a_failure_once(stream_api):
+    stream_api.refuse.update(status=429, error="too_many_calls", message="limit")
+    errors = []
+    call = VoicemailDetector(KEY, base_url=stream_api.url).stream(encoding="mulaw", on_error=errors.append)
+    with pytest.raises(VoicemailDetectorError):
+        call.wait(timeout=5)
+    for _ in range(100):  # on_error runs on the stream's thread, right after the stream closes
+        if errors:
+            break
+        time.sleep(0.01)
+    assert [e.code for e in errors] == ["too_many_calls"]

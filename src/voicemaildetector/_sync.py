@@ -69,15 +69,17 @@ class VoicemailDetector:
         decision_timeout_ms: Optional[int] = None,
         watch_ms: Optional[int] = None,
         on_result: Optional[Callable[[Result], None]] = None,
+        on_error: Optional[Callable[[VoicemailDetectorError], None]] = None,
     ) -> Stream:
         """Opens a live stream for one call.
 
         Send the callee's audio with ``send`` as it arrives, from the answer on, and call ``end``
         when the call is over. The connection opens in the background; frames sent before it does
-        are held and sent once it opens, so the call never waits for it.
+        are held and sent once it opens, so the call never waits for it. ``on_result`` is called
+        for every result and ``on_error`` once if the stream fails, both from the stream's thread.
         """
         url = self._settings.url("/v1/stream", encoding, decision_timeout_ms, watch_ms, websocket=True)
-        return Stream(url, self._settings.headers(), on_result)
+        return Stream(url, self._settings.headers(), on_result, on_error)
 
 
 def detect(
@@ -117,11 +119,18 @@ class Stream:
     waits for the last results. A failure is raised by ``verdict()``, ``wait()`` and the iteration.
     """
 
-    def __init__(self, url: str, headers: dict[str, str], on_result: Optional[Callable[[Result], None]] = None) -> None:
+    def __init__(
+        self,
+        url: str,
+        headers: dict[str, str],
+        on_result: Optional[Callable[[Result], None]] = None,
+        on_error: Optional[Callable[[VoicemailDetectorError], None]] = None,
+    ) -> None:
         self.results: list[Result] = []
         self._url = url
         self._headers = headers
         self._on_result = on_result
+        self._on_error = on_error
         self._lock = threading.Lock()
         self._changed = threading.Condition(self._lock)
         self._conn: Optional[ClientConnection] = None
@@ -314,3 +323,5 @@ class Stream:
             self._changed.notify_all()
         if conn is not None:
             conn.close_socket()
+        if self._on_error:
+            self._on_error(error)

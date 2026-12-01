@@ -87,7 +87,8 @@ vd.stream(
     encoding="mulaw",          # "mulaw", "alaw" or "pcm16"; required for streams
     decision_timeout_ms=6000,  # the most audio heard before the first verdict, 1000 to 30000
     watch_ms=30000,            # how long to keep listening after a human verdict, up to 60000
-    on_result=print,           # a function, or a coroutine function on asyncio
+    on_result=print,           # every result; a function, or a coroutine function on asyncio
+    on_error=print,            # once, if the stream fails
 )
 ```
 
@@ -106,7 +107,9 @@ vd.stream(
 ## Errors
 
 Every failure is a `VoicemailDetectorError` with a `code`, the HTTP `status` when there was one,
-and `retryable`. On a stream it is raised by `verdict()`, `wait()` and the iteration.
+and `retryable`. On a stream it is raised by `verdict()`, `wait()` and the iteration, and passed to
+`on_error`. A dialer that must never depend on the detector carries on as if the verdict were
+`unknown` when `on_error` is called.
 
 | code | when | retryable |
 |---|---|---|

@@ -26,6 +26,7 @@ from ._common import (
 from ._sync import detect
 
 OnResult = Callable[[Result], Union[None, Awaitable[None]]]
+OnError = Callable[[VoicemailDetectorError], Union[None, Awaitable[None]]]
 
 
 class AsyncVoicemailDetector:
@@ -60,14 +61,16 @@ class AsyncVoicemailDetector:
         decision_timeout_ms: Optional[int] = None,
         watch_ms: Optional[int] = None,
         on_result: Optional[OnResult] = None,
+        on_error: Optional[OnError] = None,
     ) -> AsyncStream:
         """Opens a live stream for one call, from a running event loop.
 
         ``send`` and ``end`` never block: frames are queued and sent in order as soon as the
-        connection is open, so the call never waits for it.
+        connection is open, so the call never waits for it. ``on_result`` is called for every
+        result and ``on_error`` once if the stream fails; either may be a coroutine function.
         """
         url = self._settings.url("/v1/stream", encoding, decision_timeout_ms, watch_ms, websocket=True)
-        return AsyncStream(url, self._settings.headers(), on_result)
+        return AsyncStream(url, self._settings.headers(), on_result, on_error)
 
 
 def _quiet(future: asyncio.Future) -> None:
@@ -78,6 +81,12 @@ def _quiet(future: asyncio.Future) -> None:
 _END = object()
 
 
+def _call(callback: Callable, value: object) -> None:
+    out = callback(value)
+    if inspect.isawaitable(out):
+        asyncio.ensure_future(out)
+
+
 class AsyncStream:
     """One live call, on asyncio.
 
@@ -86,10 +95,17 @@ class AsyncStream:
     and waits for the last results. A failure is raised by ``verdict()``, ``wait()`` and the iteration.
     """
 
-    def __init__(self, url: str, headers: dict[str, str], on_result: Optional[OnResult] = None) -> None:
+    def __init__(
+        self,
+        url: str,
+        headers: dict[str, str],
+        on_result: Optional[OnResult] = None,
+        on_error: Optional[OnError] = None,
+    ) -> None:
         loop = asyncio.get_running_loop()
         self.results: list[Result] = []
         self._on_result = on_result
+        self._on_error = on_error
         self._queue: asyncio.Queue = asyncio.Queue()
         self._verdict: asyncio.Future = loop.create_future()
         self._ended: asyncio.Future = loop.create_future()
@@ -221,9 +237,7 @@ class AsyncStream:
                 self._verdict.set_result(r)
             self._wake.set()
             if self._on_result:
-                out = self._on_result(r)
-                if inspect.isawaitable(out):
-                    asyncio.ensure_future(out)
+                _call(self._on_result, r)
         elif kind == "done":
             self._audio_ms = msg.get("audio_ms", self._audio_ms)
 
@@ -244,3 +258,5 @@ class AsyncStream:
         self._wake.set()
         if self._conn is not None:
             self._conn.transport.abort()
+        if self._on_error:
+            _call(self._on_error, error)

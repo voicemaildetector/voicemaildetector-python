@@ -75,3 +75,21 @@ def test_async_close(stream_api):
         return await call.verdict(), await call.wait()
 
     assert run(main()) == (None, StreamEnd(audio_ms=0, reason="closed by the client"))
+
+
+def test_async_on_error(stream_api):
+    stream_api.refuse.update(status=503, error="busy", message="busy")
+
+    async def main():
+        errors = []
+
+        async def note(err):
+            errors.append(err.code)
+
+        call = AsyncVoicemailDetector(KEY, base_url=stream_api.url).stream(encoding="mulaw", on_error=note)
+        with pytest.raises(VoicemailDetectorError):
+            await call.wait()
+        await asyncio.sleep(0)
+        return errors
+
+    assert run(main()) == ["busy"]
