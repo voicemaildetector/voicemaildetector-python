@@ -18,9 +18,6 @@ a month are free.
 pip install voicemaildetector
 ```
 
-Until the first release reaches PyPI, install it from GitHub:
-`pip install git+https://github.com/voicemaildetector/voicemaildetector-python`.
-
 ## A live call
 
 Open one stream per call when it is answered, send the callee's audio as it arrives and end the
