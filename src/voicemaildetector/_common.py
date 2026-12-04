@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import IO, Literal, Mapping, Optional, Union
 from urllib.parse import urlencode
 
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 DEFAULT_API_URL = "https://api.voicemaildetector.com"
 MAX_FILE_BYTES = 8 << 20
 MAX_FRAME_BYTES = 64 << 10
@@ -42,7 +42,7 @@ class Result:
     """One verdict on a call."""
 
     verdict: Verdict
-    """human, machine or unknown (the line stayed silent, or the audio ended first)."""
+    """human, machine or unknown (no voice was heard before the timeout or the end of the audio)."""
     stage: Stage
     """decision for the first verdict, after_human when a later result overturns human."""
     at_ms: int

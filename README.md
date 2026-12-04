@@ -120,7 +120,7 @@ carries its own format and rate.
 
 | field | values |
 |---|---|
-| `verdict` | `human`, `machine` or `unknown` (the line stayed silent, or the audio ended first) |
+| `verdict` | `human`, `machine` or `unknown` (no voice was heard before the timeout or the end of the audio) |
 | `stage` | `decision` for the first verdict, `after_human` when a later result overturns `human` |
 | `at_ms` | milliseconds of audio heard, from the answer, when the result was given |
 
