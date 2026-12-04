@@ -104,7 +104,7 @@ VoicemailDetector(
 vd.stream(
     encoding="mulaw",          # "mulaw", "alaw" or "pcm16"; required for streams
     sample_rate=8000,          # Hz: 8000 (default), 11025, 12000, 16000, 22050, 24000, 32000, 44100 or 48000
-    decision_timeout_ms=6000,  # the most audio heard before the first verdict, 1000 to 30000
+    decision_timeout_ms=6000,  # the most audio heard before the first verdict, 3000 to 30000
     watch_ms=30000,            # how long to keep listening after a human verdict, up to 60000
     on_result=print,           # every result; a function, or a coroutine function on asyncio
     on_error=print,            # once, if the stream fails
